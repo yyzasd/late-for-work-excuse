@@ -38,20 +38,29 @@ ENTRY = (
 OUT_DIR = os.environ.get("MAKEFUN_OUTPUT_DIR", "/output")
 OUT_NAME = "entry.txt"
 
+MIN_ENTRY_CHARS = 1
+MAX_ENTRY_CHARS = 120
+MAX_ENTRY_WORDS = 30
 
-def checked_entry():
+
+def validate(entry):
     """Return the entry, raising unless it satisfies the sealed gate."""
-    entry = ENTRY
     if not isinstance(entry, str):
         raise TypeError("entry must be text")
-    if not 1 <= len(entry) <= 120:
+    if not MIN_ENTRY_CHARS <= len(entry) <= MAX_ENTRY_CHARS:
         raise ValueError(
-            "entry must be 1-120 characters, got %d" % len(entry)
+            "entry must be %d-%d characters, got %d"
+            % (MIN_ENTRY_CHARS, MAX_ENTRY_CHARS, len(entry))
         )
     if not entry.strip():
         raise ValueError("entry must not be only whitespace")
     if "\n" in entry or "\r" in entry:
         raise ValueError("entry must be a single line")
+    words = entry.split()
+    if not 1 <= len(words) <= MAX_ENTRY_WORDS:
+        raise ValueError(
+            "entry must be 1-%d words, got %d" % (MAX_ENTRY_WORDS, len(words))
+        )
     entry.encode("utf-8")
     return entry
 
@@ -71,7 +80,13 @@ def write_entry(entry, directory):
 
 
 def main():
-    entry = checked_entry()
+    # Validate before writing anything: validate() enforces the brief's
+    # sealed gate on the entry — one line, MIN_ENTRY_CHARS to
+    # MAX_ENTRY_CHARS characters, non-empty, and at most
+    # MAX_ENTRY_WORDS words so the excuse stays tight enough to say in
+    # one breath. A bad entry raises here and nothing lands on disk;
+    # write_entry() then re-verifies the bytes it wrote.
+    entry = validate(ENTRY)
     write_entry(entry, OUT_DIR)
 
 
